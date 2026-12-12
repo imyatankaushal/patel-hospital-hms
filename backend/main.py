@@ -113,6 +113,62 @@ def login(creds: LoginRequest):
         conn.close()
 
 # ================= 2. ANALYTICS & GRAPHS =================
+@app.get("/bootstrap")
+def get_all_dashboard_data():
+    conn = get_db_connection()
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute("SELECT * FROM doctors ORDER BY id ASC")
+            doctors = cursor.fetchall()
+
+            cursor.execute("SELECT * FROM patients ORDER BY id DESC")
+            patients = cursor.fetchall()
+
+            cursor.execute("SELECT * FROM appointments ORDER BY id DESC")
+            appointments = cursor.fetchall()
+
+            cursor.execute("SELECT * FROM beds ORDER BY id ASC")
+            beds = cursor.fetchall()
+
+            cursor.execute("SELECT * FROM invoices ORDER BY id DESC")
+            invoices = cursor.fetchall()
+
+            cursor.execute("SELECT department, COUNT(*) AS patients FROM appointments GROUP BY department")
+            dept_breakdown = cursor.fetchall()
+
+            cursor.execute("""
+                SELECT DATE_FORMAT(visit_date, '%d %b') AS day, COUNT(*) AS visits
+                FROM appointments GROUP BY visit_date ORDER BY visit_date ASC LIMIT 7
+            """)
+            daily_trend = cursor.fetchall()
+
+            total_revenue = sum(int(i["total_amount"]) for i in invoices if i["payment_status"] == "Paid")
+            occupied_beds = sum(1 for b in beds if b["status"] == "Occupied")
+
+            return {
+                "analytics": {
+                    "kpis": {
+                        "total_appointments": len(appointments),
+                        "waiting": sum(1 for a in appointments if a["status"] == "Waiting"),
+                        "consulting": sum(1 for a in appointments if a["status"] == "In Consultation"),
+                        "completed": sum(1 for a in appointments if a["status"] == "Completed"),
+                        "active_doctors": sum(1 for d in doctors if d["status"] == "Available"),
+                        "total_patients": len(patients),
+                        "total_revenue": total_revenue,
+                        "beds_occupied": occupied_beds,
+                        "beds_total": len(beds)
+                    },
+                    "department_chart": dept_breakdown,
+                    "daily_trend": daily_trend
+                },
+                "appointments": appointments,
+                "doctors": doctors,
+                "patients": patients,
+                "beds": beds,
+                "invoices": invoices
+            }
+    finally:
+        conn.close()
 
 @app.get("/analytics/summary")
 def get_analytics():

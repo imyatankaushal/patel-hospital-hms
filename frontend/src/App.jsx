@@ -118,25 +118,22 @@ export default function App() {
   // Fetch All Data
   const loadAllData = async () => {
     try {
-      const [anaRes, aptRes, docRes, patRes, bedRes, invRes] = await Promise.all([
-        fetch(`${API_URL}/analytics/summary`),
-        fetch(`${API_URL}/appointments`),
-        fetch(`${API_URL}/doctors`),
-        fetch(`${API_URL}/patients`),
-        fetch(`${API_URL}/beds`),
-        fetch(`${API_URL}/invoices`)
-      ]);
+      const res = await fetch(`${API_URL}/bootstrap`);
+      if (res.ok) {
+        const data = await res.json();
+        setAnalytics(data.analytics);
+        setAppointments(data.appointments);
+        setDoctors(data.doctors);
+        setPatients(data.patients);
+        setBeds(data.beds);
+        setInvoices(data.invoices);
 
-      if (anaRes.ok) setAnalytics(await anaRes.json());
-      if (aptRes.ok) setAppointments(await aptRes.json());
-      if (docRes.ok) setDoctors(await docRes.json());
-      if (patRes.ok) setPatients(await patRes.json());
-      if (bedRes.ok) setBeds(await bedRes.json());
-      if (invRes.ok) setInvoices(await invRes.json());
+      }
     } catch (err) {
       console.error("Failed to fetch HMS data:", err);
     }
   };
+
 
   useEffect(() => {
     if (user) {
